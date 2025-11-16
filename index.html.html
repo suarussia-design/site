@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Painel Tecnológico</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+/* VARIABLES */
+:root{
+  --purple-1:#5b21b6;
+  --purple-2:#7c3aed;
+  --muted:#6b7280;
+
+  --bg:#ffffff;
+  --text:#1e1e1e;
+  --card:#ffffff;
+
+  --radius:14px;
+  --shadow:0 12px 40px rgba(0,0,0,0.2);
+  --font:Inter,ui-sans-serif;
+}
+
+/* DARK THEME */
+body.dark{
+  --bg:#0a0a0f;
+  --text:#dbeafe;
+  --card:#111827;
+}
+
+/* GLOBAL */
+body{
+  margin:0;
+  padding:30px;
+  display:flex;
+  justify-content:center;
+  font-family:var(--font);
+  background:var(--bg);
+  color:var(--text);
+  transition:.3s;
+}
+
+.app{width:100%;max-width:1100px;}
+
+.fade{
+  animation:fade .4s ease;
+}
+@keyframes fade{
+  from{opacity:0; transform:translateY(10px);}
+  to{opacity:1; transform:translateY(0);}
+}
+
+/* WELCOME */
+.welcome{
+  padding:50px;
+  border-radius:18px;
+  text-align:center;
+  box-shadow:var(--shadow);
+  background:var(--card);
+}
+
+.welcome h1{
+  margin-bottom:18px;
+  font-size:32px;
+  color:var(--purple-2);
+}
+
+.welcome p{
+  font-size:16px;
+  color:var(--muted);
+  margin-bottom:24px;
+}
+
+.enter{
+  margin-top:20px;
+  padding:14px 28px;
+  border-radius:12px;
+  border:0;
+  background:linear-gradient(90deg,var(--purple-1),var(--purple-2));
+  color:white;
+  font-weight:700;
+  cursor:pointer;
+  transition:.3s;
+}
+.enter:hover{transform:scale(1.06);}
+
+/* TABS */
+.tabs{
+  display:flex;
+  gap:10px;
+  margin-bottom:12px;
+}
+.tab{
+  padding:12px 20px;
+  border-radius:10px;
+  background:#ffffff10;
+  border:1px solid #ffffff25;
+  cursor:pointer;
+  font-weight:700;
+  transition:.3s;
+}
+.tab.active{
+  background:linear-gradient(90deg,var(--purple-1),var(--purple-2));
+  color:white;
+}
+
+/* PANEL */
+.panel{
+  background:var(--card);
+  padding:22px;
+  border-radius:18px;
+  box-shadow:var(--shadow);
+}
+
+/* CARDS */
+.grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+  gap:16px;
+}
+.card{
+  padding:18px;
+  border-radius:12px;
+  background:var(--card);
+  box-shadow:0 6px 18px rgba(0,0,0,0.15);
+}
+.card h3{color:var(--purple-2);}
+.stat{
+  font-size:22px;
+  font-weight:900;
+  margin-top:6px;
+}
+
+/* INPUTS */
+input,textarea{
+  width:100%;
+  padding:12px;
+  margin-top:6px;
+  border-radius:10px;
+  background:var(--card);
+  border:1px solid #ffffff20;
+  color:var(--text);
+}
+
+/* BUTTONS */
+.btn-primary{
+  padding:12px;
+  border-radius:10px;
+  border:0;
+  margin-top:10px;
+  background:linear-gradient(90deg,var(--purple-1),var(--purple-2));
+  color:white;
+  font-weight:700;
+  cursor:pointer;
+}
+.btn-secondary{
+  padding:10px 14px;
+  background:#475569;
+  border:0;
+  color:white;
+  border-radius:10px;
+  cursor:pointer;
+  margin-top:10px;
+}
+
+/* NOTES */
+.notes-form,.notes-list{
+  background:var(--card);
+  padding:18px;
+  border-radius:12px;
+  box-shadow:0 6px 18px rgba(0,0,0,0.12);
+}
+.note-item{
+  padding:12px;
+  background:#7c3aed10;
+  border-radius:10px;
+  margin-bottom:10px;
+  transition:.3s;
+}
+.note-item:hover{
+  background:#7c3aed20;
+  transform:scale(1.02);
+}
+
+.note-buttons{
+  display:flex;
+  gap:8px;
+  margin-top:8px;
+}
+.btn-small{
+  padding:6px 10px;
+  border-radius:8px;
+  border:0;
+  font-size:13px;
+  cursor:pointer;
+}
+.rm{background:#ef4444;color:white;}
+.ld{background:#3b82f6;color:white;}
+
+/* SUCCESS MESSAGE */
+#saveMsg{
+  margin-top:12px;
+  padding:10px;
+  background:#22c55e;
+  color:white;
+  font-weight:700;
+  border-radius:8px;
+  text-align:center;
+  display:none;
+  animation:fade .3s ease;
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+<!-- WELCOME -->
+<section id="welcome" class="welcome fade">
+  <h1>✨ Bem-vindo ao Painel Tecnológico ✨</h1>
+  <p>Controle gastos, produtividade, tarefas, metas e anotações — tudo salvo automaticamente.</p>
+  <button class="enter" onclick="openDashboard()">Abrir Painel</button>
+</section>
+
+<!-- DASHBOARD -->
+<div id="dashboard" style="display:none" class="fade">
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('home', this)">Início</button>
+    <button class="tab" onclick="switchTab('edit', this)">Editar</button>
+    <button class="tab" onclick="switchTab('notes', this)">Notas</button>
+    <button class="tab" onclick="toggleDark()">🌙 Tema</button>
+  </div>
+
+  <div class="panel fade">
+
+    <!-- HOME -->
+    <div id="home" class="tabContent">
+      <h2 style="color:var(--purple-2)">Painel</h2>
+
+      <div class="grid">
+        <div class="card"><h3>Gastos</h3><div class="stat" id="cardGastos">R$ 0</div></div>
+        <div class="card"><h3>Tarefas</h3><div class="stat" id="cardTarefas">0</div></div>
+        <div class="card"><h3>Produtividade</h3><div class="stat" id="cardProd">0%</div></div>
+        <div class="card"><h3>Metas</h3><div class="stat" id="cardMetas">0/0</div></div>
+      </div>
+
+      <div style="margin-top:18px" class="card">
+        <h3>Produtividade (Semana)</h3>
+        <canvas id="prodChart" style="height:130px"></canvas>
+      </div>
+    </div>
+
+    <!-- EDIT -->
+    <div id="edit" class="tabContent" style="display:none">
+      <h2 style="color:var(--purple-2)">Editar</h2>
+
+      <label>Gastos (R$)</label><input id="inGastos" type="number">
+      <label>Tarefas</label><input id="inTarefas" type="number">
+      <label>Produtividade (%)</label><input id="inProd" type="number">
+      <label>Metas (3/5)</label><input id="inMetas" type="text">
+
+      <button class="btn-primary" onclick="saveValues()">Salvar</button>
+      <div id="saveMsg">Salvo com sucesso!</div>
+    </div>
+
+    <!-- NOTES -->
+    <div id="notes" class="tabContent" style="display:none">
+      <h2 style="color:var(--purple-2)">Anotações</h2>
+
+      <div class="notes-form">
+        <input id="noteTitle" placeholder="Título da anotação">
+        <textarea id="noteBody" placeholder="Conteúdo"></textarea>
+        <button class="btn-primary" onclick="saveNote()">Salvar Anotação</button>
+      </div>
+
+      <div class="notes-list" id="notesList" style="margin-top:20px"></div>
+    </div>
+
+  </div>
+</div>
+</div>
+
+<script>
+/* STATE */
+let state = JSON.parse(localStorage.getItem("panel_state")||"{}");
+if(!state.gastos) state={gastos:0,tarefas:0,prod:0,metas:"0/0"};
+
+let notes = JSON.parse(localStorage.getItem("panel_notes")||"[]");
+
+/* DARK MODE */
+if(localStorage.getItem("panel_dark")==="true") document.body.classList.add("dark");
+function toggleDark(){
+  document.body.classList.toggle("dark");
+  localStorage.setItem("panel_dark",document.body.classList.contains("dark"));
+}
+
+/* OPEN PANEL */
+function openDashboard(){
+  welcome.style.display="none";
+  dashboard.style.display="block";
+  render();
+}
+
+/* SWITCH TABS */
+function switchTab(id,btn){
+  document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));
+  btn.classList.add("active");
+
+  document.querySelectorAll(".tabContent").forEach(c=>c.style.display="none");
+
+  const tab=document.getElementById(id);
+  tab.style.display="block";
+  tab.classList.add("fade");
+
+  if(id==="home") createChart();
+}
+
+/* SAVE PANEL VALUES */
+function saveValues(){
+  state.gastos=parseFloat(inGastos.value)||0;
+  state.tarefas=parseInt(inTarefas.value)||0;
+  state.prod=parseInt(inProd.value)||0;
+  state.metas=inMetas.value||"0/0";
+
+  localStorage.setItem("panel_state",JSON.stringify(state));
+  render();
+
+  saveMsg.style.display="block";
+  setTimeout(()=> saveMsg.style.display="none",2000);
+}
+
+/* NOTES */
+function saveNote(){
+  let title=noteTitle.value.trim();
+  let body=noteBody.value.trim();
+  if(!title||!body) return;
+
+  notes.unshift({id:Date.now(),title,body});
+  localStorage.setItem("panel_notes",JSON.stringify(notes));
+
+  noteTitle.value="";
+  noteBody.value="";
+  renderNotes();
+}
+
+function loadNote(id){
+  let n = notes.find(x=>x.id===id);
+  if(!n) return;
+  noteTitle.value=n.title;
+  noteBody.value=n.body;
+}
+
+function removeNote(id){
+  notes=notes.filter(n=>n.id!==id);
+  localStorage.setItem("panel_notes",JSON.stringify(notes));
+  renderNotes();
+}
+
+function renderNotes(){
+  notesList.innerHTML="";
+
+  notes.forEach(n=>{
+    notesList.innerHTML+=`
+      <div class="note-item fade">
+        <b>${n.title}</b><br>${n.body}
+
+        <div class="note-buttons">
+          <button class="btn-small ld" onclick="loadNote(${n.id})">Carregar</button>
+          <button class="btn-small rm" onclick="removeNote(${n.id})">Remover</button>
+        </div>
+      </div>
+    `;
+  });
+}
+
+/* RENDER PANEL */
+function render(){
+  cardGastos.textContent="R$ "+state.gastos;
+  cardTarefas.textContent=state.tarefas;
+  cardProd.textContent=state.prod+"%";
+  cardMetas.textContent=state.metas;
+
+  inGastos.value=state.gastos;
+  inTarefas.value=state.tarefas;
+  inProd.value=state.prod;
+  inMetas.value=state.metas;
+
+  renderNotes();
+  createChart();
+}
+
+/* GRAPH */
+let prodChart;
+function createChart(){
+  const ctx=document.getElementById("prodChart");
+  if(prodChart) prodChart.destroy();
+
+  prodChart=new Chart(ctx,{
+    type:"line",
+    data:{
+      labels:["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"],
+      datasets:[{
+        data:[10,20,40,30,60,50,state.prod],
+        borderColor:"#7c3aed",
+        backgroundColor:"rgba(124,58,237,0.3)",
+        tension:.35,
+        fill:true
+      }]
+    },
+    options:{
+      responsive:true,
+      plugins:{legend:{display:false}},
+      scales:{y:{beginAtZero:true,max:100}}
+    }
+  });
+}
+
+render();
+</script>
+</body>
+</html>
